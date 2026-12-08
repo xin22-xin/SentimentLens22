@@ -7,7 +7,7 @@
 - **GitHub Repo**：https://github.com/xin22-xin/SentimentLens22
 - **增強後的分支**：https://github.com/xin22-xin/SentimentLens22/tree/add-skills
 - **Skill 資料夾**：https://github.com/xin22-xin/SentimentLens22/tree/add-skills/.claude/skills
-- **線上版本**：https://huggingface.co/spaces/xinxinyang22/SentimentLens22 （此為增強前的版本，增強版尚未部署）
+- **線上版本（增強版）**：https://xinxinyang22-sentimentlens22.static.hf.space/ （Hugging Face Space：https://huggingface.co/spaces/xinxinyang22/SentimentLens22）
 
 ## 引用的 3 個 Skill
 
