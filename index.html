@@ -13,7 +13,9 @@
     :root{
       --mist:#edf2f3; --paper:#fbfdfd; --ink:#14232b; --muted:#566872; --line:#cbd7db;
       --harbor:#0e6a78; --harbor-ink:#ffffff;
-      --pos:#2c7a4b; --neu:#8b97a0; --neg:#b83a28;
+      /* 圖表色：Okabe-Ito 色盲友善配色（參考 mgifford/accessibility-skills 的 charts-graphs），
+         避免只靠紅綠區分；各主題共用，語意才一致 */
+      --c-pos:#009e73; --c-neu:#56b4e9; --c-neg:#d55e00;
       --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;
       --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
     }
@@ -21,9 +23,26 @@
       :root{
         --mist:#0f1a20; --paper:#16252d; --ink:#e6eef0; --muted:#97aab3; --line:#2b3d46;
         --harbor:#5cc2d0; --harbor-ink:#08242a;
-        --pos:#62c586; --neu:#8b97a0; --neg:#ee7a66;
       }
     }
+    /* 配色主題：色碼取自 anthropics/skills 的 theme-factory（themes/*.md），
+       淺色或深色的衍生色（卡片底、文字、分隔線）另外調整，確保文字對比 4.5:1 以上。
+       用 :root[data-theme] 的權重蓋過系統深色模式。 */
+    :root[data-theme="ocean-depths"]{
+      --mist:#1a2332; --paper:#223044; --ink:#f1faee; --muted:#a8dadc; --line:#3b5168;
+      --harbor:#a8dadc; --harbor-ink:#1a2332; color-scheme:dark}
+    :root[data-theme="arctic-frost"]{
+      --mist:#d4e4f7; --paper:#fafafa; --ink:#1b2a3f; --muted:#3f5470; --line:#9fb6d1;
+      --harbor:#4a6fa5; --harbor-ink:#ffffff; color-scheme:light}
+    :root[data-theme="forest-canopy"]{
+      --mist:#faf9f6; --paper:#ffffff; --ink:#2d4a2b; --muted:#5a6350; --line:#a4ac86;
+      --harbor:#2d4a2b; --harbor-ink:#faf9f6; color-scheme:light}
+    :root[data-theme="midnight-galaxy"]{
+      --mist:#2b1e3e; --paper:#36274c; --ink:#e6e6fa; --muted:#c3b4dc; --line:#54447a;
+      --harbor:#a490c2; --harbor-ink:#2b1e3e; color-scheme:dark}
+    :root[data-theme="desert-rose"]{
+      --mist:#e8d5c4; --paper:#f7eee6; --ink:#5d2e46; --muted:#7b4f63; --line:#d4a5a5;
+      --harbor:#5d2e46; --harbor-ink:#f7eee6; color-scheme:light}
     *{box-sizing:border-box}
     body{margin:0;background:var(--mist);color:var(--ink);font:400 16px/1.7 var(--sans)}
     main{max-width:40rem;margin:0 auto;padding:48px 20px 72px}
@@ -42,7 +61,12 @@
       background:var(--paper);border:1px solid var(--line);border-radius:8px}
     textarea::placeholder{color:var(--muted)}
     .meta{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:.875rem;color:var(--muted)}
-    .meta [data-over="true"]{color:var(--neg);font-weight:500}
+    .meta [data-over="true"]{color:var(--ink);font-weight:700;text-decoration:underline}
+
+    .toolbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:8px;font-size:.9rem}
+    .toolbar label{margin:0;font-weight:400;color:var(--muted)}
+    select{font:inherit;font-size:.9rem;color:var(--ink);background:var(--paper);border:1px solid var(--line);
+      border-radius:8px;padding:4px 10px}
 
     .actions{display:flex;align-items:center;gap:16px;margin-top:16px;flex-wrap:wrap}
     .primary{background:var(--harbor);color:var(--harbor-ink);border:0;border-radius:8px;padding:10px 24px;font-weight:700}
@@ -59,16 +83,29 @@
     .conf strong{color:var(--ink);font-weight:700}
 
     /* 記憶點：三段固定順序的比例條，一眼看出情緒組成 */
-    .mix{display:flex;height:28px;border-radius:6px;overflow:hidden;background:var(--line);gap:2px}
+    .mix{display:flex;height:32px;gap:3px}
     .mix span{display:block;height:100%;width:0;transition:width .7s cubic-bezier(.2,.7,.2,1)}
-    .seg-positive{background:var(--pos)} .seg-neutral{background:var(--neu)} .seg-negative{background:var(--neg)}
+    /* 顏色之外再用紋路區分：正面＝純色、中性＝圓點、負面＝斜線；深色外框讓每段對背景 3:1 以上 */
+    .seg-positive,.swatch.seg-positive{background:var(--c-pos)}
+    .seg-neutral,.swatch.seg-neutral{background:radial-gradient(circle,var(--ink) 1.6px,transparent 2px) 0 0/8px 8px,var(--c-neu)}
+    .seg-negative,.swatch.seg-negative{background:repeating-linear-gradient(45deg,var(--ink) 0 2px,transparent 2px 7px),var(--c-neg)}
+    .mix span,.swatch{border:2px solid var(--ink);border-radius:4px}
 
     .legend{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 0;padding:0;list-style:none}
     .legend li{display:flex;flex-direction:column}
     .legend .name{display:flex;align-items:center;gap:8px;font-weight:500}
-    .legend .dot{width:12px;height:12px;border-radius:3px}
+    .mix span[hidden]{display:none}
+    .swatch{display:inline-block;width:18px;height:18px;flex:none}
     .legend .pct{font:700 1.5rem/1.3 var(--serif);font-variant-numeric:tabular-nums}
-    .hint{margin:20px 0 0;color:var(--muted);font-size:.9rem}
+    .summary{margin:20px 0 0}
+    .hint{margin:12px 0 0;color:var(--muted);font-size:.9rem}
+
+    details{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+    summary{cursor:pointer;font-weight:500;padding:4px 0}
+    table{border-collapse:collapse;width:100%;margin-top:8px;font-variant-numeric:tabular-nums}
+    caption{text-align:left;color:var(--muted);font-size:.9rem;padding-bottom:6px}
+    th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+    td:last-child,th:last-child{text-align:right}
 
     footer{margin-top:56px;color:var(--muted);font-size:.85rem}
     code{font-size:.85em;background:var(--paper);border:1px solid var(--line);padding:1px 6px;border-radius:4px}
@@ -83,6 +120,17 @@
 </head>
 <body>
 <main>
+  <div class="toolbar">
+    <label for="theme">配色主題</label>
+    <select id="theme">
+      <option value="auto">預設（跟隨系統）</option>
+      <option value="ocean-depths">海洋深處</option>
+      <option value="arctic-frost">極地冰霜</option>
+      <option value="forest-canopy">森林樹冠</option>
+      <option value="midnight-galaxy">午夜銀河</option>
+      <option value="desert-rose">沙漠玫瑰</option>
+    </select>
+  </div>
   <h1>多語言情感分析</h1>
   <p class="intro">貼上一段文字，立刻看出語氣偏正面、中性還是負面。</p>
   <p class="intro">模型在你的瀏覽器裡執行，文字不會傳到任何伺服器。支援中文、英文等多種語言。</p>
@@ -104,9 +152,18 @@
   <section id="result" aria-labelledby="verdict" hidden>
     <h2 class="verdict" id="verdict"></h2>
     <p class="conf" id="conf"></p>
-    <div class="mix" id="mix" role="img"></div>
+    <div class="mix" id="mix" role="img" aria-describedby="summary"></div>
     <ul class="legend" id="legend"></ul>
+    <p class="summary" id="summary"></p>
     <p class="hint" id="hint" hidden></p>
+    <details id="data">
+      <summary>查看數據表</summary>
+      <table>
+        <caption>各情感類別的預測機率</caption>
+        <thead><tr><th scope="col">類別</th><th scope="col">機率</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </details>
   </section>
 
   <footer>模型：<code>Xenova/distilbert-base-multilingual-cased-sentiments-student</code>，使用 transformers.js 執行。</footer>
@@ -120,9 +177,9 @@
   // 固定順序，讓比例條每次都是「正面｜中性｜負面」
   const ORDER = ["positive", "neutral", "negative"];
   const LABELS = {
-    positive: { name: "正面", verdict: "整體偏正面", color: "var(--pos)" },
-    neutral:  { name: "中性", verdict: "整體偏中性", color: "var(--neu)" },
-    negative: { name: "負面", verdict: "整體偏負面", color: "var(--neg)" },
+    positive: { name: "正面", verdict: "整體偏正面" },
+    neutral:  { name: "中性", verdict: "整體偏中性" },
+    negative: { name: "負面", verdict: "整體偏負面" },
   };
   const EXAMPLES = [
     ["餐廳好評", "這家餐廳的餐點很好吃，服務也很親切，下次還會再來！"],
@@ -133,6 +190,22 @@
 
   const $ = (id) => document.getElementById(id);
   const text = $("text"), run = $("run"), status = $("status"), count = $("count");
+
+  // 配色主題：記住使用者的選擇；瀏覽器不允許儲存時，仍可正常切換
+  const themeSelect = $("theme");
+  function applyTheme(name) {
+    if (name === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.dataset.theme = name;
+  }
+  try {
+    const saved = localStorage.getItem("theme");
+    if (saved && [...themeSelect.options].some((o) => o.value === saved)) themeSelect.value = saved;
+  } catch {}
+  applyTheme(themeSelect.value);
+  themeSelect.addEventListener("change", () => {
+    applyTheme(themeSelect.value);
+    try { localStorage.setItem("theme", themeSelect.value); } catch {}
+  });
 
   function updateCount() {
     const n = text.value.length, over = n > MAX_CHARS;
@@ -175,28 +248,40 @@
       scores = Array.isArray(scores[0]) ? scores[0] : scores;
       const byLabel = Object.fromEntries(scores.map((s) => [s.label, s.score]));
       const top = [...scores].sort((a, b) => b.score - a.score)[0];
-      const info = LABELS[top.label] || { name: top.label, verdict: top.label, color: "var(--harbor)" };
+      const info = LABELS[top.label] || { name: top.label, verdict: top.label };
+      const pctOf = (k) => ((byLabel[k] || 0) * 100).toFixed(1);
 
       $("verdict").textContent = info.verdict;
       $("conf").replaceChildren("模型信心 ", Object.assign(document.createElement("strong"),
         { textContent: `${(top.score * 100).toFixed(1)}%` }));
 
       const mix = $("mix"), legend = $("legend");
-      const parts = ORDER.map((k) => `${LABELS[k].name} ${((byLabel[k] || 0) * 100).toFixed(1)}%`);
-      mix.setAttribute("aria-label", parts.join("，"));
+      const parts = ORDER.map((k) => `${LABELS[k].name} ${pctOf(k)}%`);
+      // 文字替代：比例條的簡短說明 + 頁面上可見的完整摘要 + 可展開的數據表
+      mix.setAttribute("aria-label", "情感比例：" + parts.join("，"));
+      $("summary").textContent =
+        `這段文字${info.verdict}（模型信心 ${(top.score * 100).toFixed(1)}%）。各類別機率：${parts.join("、")}。`;
       mix.replaceChildren(...ORDER.map((k) => {
         const seg = document.createElement("span");
         seg.className = `seg-${k}`; seg.dataset.target = ((byLabel[k] || 0) * 100).toFixed(2);
+        seg.hidden = (byLabel[k] || 0) < 0.0005;
         return seg;
       }));
       legend.replaceChildren(...ORDER.map((k) => {
         const li = document.createElement("li");
         const name = document.createElement("span"); name.className = "name";
-        const dot = document.createElement("span"); dot.className = "dot"; dot.style.background = LABELS[k].color;
-        name.append(dot, LABELS[k].name);
+        const swatch = document.createElement("span"); swatch.className = `swatch seg-${k}`;
+        swatch.setAttribute("aria-hidden", "true");
+        name.append(swatch, LABELS[k].name);
         const pct = document.createElement("span"); pct.className = "pct";
-        pct.textContent = `${((byLabel[k] || 0) * 100).toFixed(1)}%`;
+        pct.textContent = `${pctOf(k)}%`;
         li.append(name, pct); return li;
+      }));
+      $("rows").replaceChildren(...ORDER.map((k) => {
+        const tr = document.createElement("tr");
+        const th = document.createElement("th"); th.scope = "row"; th.textContent = LABELS[k].name;
+        const td = document.createElement("td"); td.textContent = `${pctOf(k)}%`;
+        tr.append(th, td); return tr;
       }));
 
       const hint = $("hint");
