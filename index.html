@@ -4,125 +4,219 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>多語言情感分析</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap">
   <style>
-    :root{--bg:#f6f7fb;--card:#fff;--ink:#1f2430;--muted:#6b7280;--line:#e5e7eb;--accent:#4f46e5;
-      --pos:#16a34a;--neu:#6b7280;--neg:#dc2626}
+    /* 設計方案（參考 anthropics/skills 的 frontend-design）：
+       霧灰底、墨藍黑文字、港灣青主色；記憶點只放在「結果比例條」。 */
+    :root{
+      --mist:#edf2f3; --paper:#fbfdfd; --ink:#14232b; --muted:#566872; --line:#cbd7db;
+      --harbor:#0e6a78; --harbor-ink:#ffffff;
+      --pos:#2c7a4b; --neu:#8b97a0; --neg:#b83a28;
+      --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;
+      --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    }
     @media (prefers-color-scheme:dark){
-      :root{--bg:#12141a;--card:#1c1f27;--ink:#eceef3;--muted:#9aa1b0;--line:#2c303b;--accent:#818cf8}}
+      :root{
+        --mist:#0f1a20; --paper:#16252d; --ink:#e6eef0; --muted:#97aab3; --line:#2b3d46;
+        --harbor:#5cc2d0; --harbor-ink:#08242a;
+        --pos:#62c586; --neu:#8b97a0; --neg:#ee7a66;
+      }
+    }
     *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif}
-    main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
-    h1{margin:0 0 4px;font-size:28px}
-    .sub{color:var(--muted);margin:0 0 24px;font-size:14px}
-    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
-    .examples{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-    button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px}
-    button:hover:not(:disabled){border-color:var(--accent)}
-    button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:10px 22px}
-    button:disabled{opacity:.55;cursor:not-allowed}
-    textarea{width:100%;min-height:130px;resize:vertical;font:inherit;padding:12px;border-radius:10px;
-      border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-    textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
-    .row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
-    #status{color:var(--muted);font-size:14px}
+    body{margin:0;background:var(--mist);color:var(--ink);font:400 16px/1.7 var(--sans)}
+    main{max-width:40rem;margin:0 auto;padding:48px 20px 72px}
+
+    h1{font:700 2rem/1.25 var(--serif);margin:0 0 12px;letter-spacing:.02em}
+    .intro{margin:0 0 4px;color:var(--muted)}
+    .intro + .intro{margin-bottom:32px}
+
+    .examples{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+    button{font:inherit;cursor:pointer}
+    .chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:4px 14px;font-size:.9rem}
+    .chip:hover{border-color:var(--harbor);color:var(--harbor)}
+
+    label{display:block;font-weight:500;margin-bottom:6px}
+    textarea{width:100%;min-height:9rem;resize:vertical;font:inherit;padding:14px 16px;color:var(--ink);
+      background:var(--paper);border:1px solid var(--line);border-radius:8px}
+    textarea::placeholder{color:var(--muted)}
+    .meta{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:.875rem;color:var(--muted)}
+    .meta [data-over="true"]{color:var(--neg);font-weight:500}
+
+    .actions{display:flex;align-items:center;gap:16px;margin-top:16px;flex-wrap:wrap}
+    .primary{background:var(--harbor);color:var(--harbor-ink);border:0;border-radius:8px;padding:10px 24px;font-weight:700}
+    .primary:hover:not(:disabled){filter:brightness(1.08)}
+    .primary:disabled{opacity:.5;cursor:not-allowed}
+    #status{color:var(--muted);font-size:.9rem}
+
+    :focus-visible{outline:3px solid var(--harbor);outline-offset:2px}
+
+    #result{margin-top:40px;padding-top:32px;border-top:1px solid var(--line)}
     #result[hidden]{display:none}
-    .verdict{font-size:24px;font-weight:700;margin:0}
-    .conf{color:var(--muted);margin:0 0 16px}
-    .bar{display:grid;grid-template-columns:72px 1fr 56px;align-items:center;gap:10px;margin:8px 0;font-size:14px}
-    .track{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}
-    .fill{height:100%;border-radius:6px;transition:width .4s}
-    .pct{text-align:right;font-variant-numeric:tabular-nums}
-    footer{color:var(--muted);font-size:13px;text-align:center}
-    code{background:var(--bg);padding:1px 6px;border-radius:6px}
+    .verdict{font:700 2.25rem/1.25 var(--serif);margin:0 0 4px}
+    .conf{margin:0 0 24px;color:var(--muted)}
+    .conf strong{color:var(--ink);font-weight:700}
+
+    /* 記憶點：三段固定順序的比例條，一眼看出情緒組成 */
+    .mix{display:flex;height:28px;border-radius:6px;overflow:hidden;background:var(--line);gap:2px}
+    .mix span{display:block;height:100%;width:0;transition:width .7s cubic-bezier(.2,.7,.2,1)}
+    .seg-positive{background:var(--pos)} .seg-neutral{background:var(--neu)} .seg-negative{background:var(--neg)}
+
+    .legend{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 0;padding:0;list-style:none}
+    .legend li{display:flex;flex-direction:column}
+    .legend .name{display:flex;align-items:center;gap:8px;font-weight:500}
+    .legend .dot{width:12px;height:12px;border-radius:3px}
+    .legend .pct{font:700 1.5rem/1.3 var(--serif);font-variant-numeric:tabular-nums}
+    .hint{margin:20px 0 0;color:var(--muted);font-size:.9rem}
+
+    footer{margin-top:56px;color:var(--muted);font-size:.85rem}
+    code{font-size:.85em;background:var(--paper);border:1px solid var(--line);padding:1px 6px;border-radius:4px}
+
+    @media (max-width:480px){
+      h1{font-size:1.6rem} .verdict{font-size:1.8rem}
+      .legend{grid-template-columns:1fr;gap:8px}
+      .legend li{flex-direction:row;justify-content:space-between;align-items:baseline}
+    }
+    @media (prefers-reduced-motion:reduce){ .mix span{transition:none} }
   </style>
 </head>
 <body>
 <main>
-  <h1>💬 多語言情感分析</h1>
-  <p class="sub">模型直接在你的瀏覽器中執行，文字不會上傳到任何伺服器 · 支援中文、英文等多種語言</p>
+  <h1>多語言情感分析</h1>
+  <p class="intro">貼上一段文字，立刻看出語氣偏正面、中性還是負面。</p>
+  <p class="intro">模型在你的瀏覽器裡執行，文字不會傳到任何伺服器。支援中文、英文等多種語言。</p>
 
-  <section class="card">
-    <div class="examples" id="examples" aria-label="範例文字"></div>
-    <label for="text" class="sub">請輸入要分析的文字</label>
-    <textarea id="text"></textarea>
-    <div class="row">
-      <button id="run" class="primary" type="button" disabled>開始分析</button>
-      <span id="status" role="status" aria-live="polite">正在載入模型，首次載入約需數十秒…</span>
-    </div>
-  </section>
+  <ul class="examples" id="examples" aria-label="範例文字"></ul>
 
-  <section class="card" id="result" hidden>
-    <p class="verdict" id="verdict"></p>
+  <label for="text">要分析的文字</label>
+  <textarea id="text" placeholder="例如：這家店的服務很貼心，下次還想再來。"></textarea>
+  <div class="meta">
+    <span id="count" aria-live="polite">0 / 1000 字</span>
+    <span>Ctrl + Enter 可直接分析</span>
+  </div>
+
+  <div class="actions">
+    <button id="run" class="primary" type="button" disabled>分析情感</button>
+    <span id="status" role="status" aria-live="polite">正在載入模型，第一次需要數十秒。</span>
+  </div>
+
+  <section id="result" aria-labelledby="verdict" hidden>
+    <h2 class="verdict" id="verdict"></h2>
     <p class="conf" id="conf"></p>
-    <div id="bars"></div>
+    <div class="mix" id="mix" role="img"></div>
+    <ul class="legend" id="legend"></ul>
+    <p class="hint" id="hint" hidden></p>
   </section>
 
-  <footer>模型：<code>Xenova/distilbert-base-multilingual-cased-sentiments-student</code> · 使用 transformers.js</footer>
+  <footer>模型：<code>Xenova/distilbert-base-multilingual-cased-sentiments-student</code>，使用 transformers.js 執行。</footer>
 </main>
 
 <script type="module">
   import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.0";
 
   const MODEL = "Xenova/distilbert-base-multilingual-cased-sentiments-student";
+  const MAX_CHARS = 1000;
+  // 固定順序，讓比例條每次都是「正面｜中性｜負面」
+  const ORDER = ["positive", "neutral", "negative"];
   const LABELS = {
-    positive: ["正面 😊", "var(--pos)"],
-    neutral: ["中性 😐", "var(--neu)"],
-    negative: ["負面 😞", "var(--neg)"],
+    positive: { name: "正面", verdict: "整體偏正面", color: "var(--pos)" },
+    neutral:  { name: "中性", verdict: "整體偏中性", color: "var(--neu)" },
+    negative: { name: "負面", verdict: "整體偏負面", color: "var(--neg)" },
   };
   const EXAMPLES = [
-    "這家餐廳的餐點很好吃，服務也很親切，下次還會再來！",
-    "東西還可以，沒有特別驚豔，價格普通。",
-    "等了一個小時才上菜，態度又差，真的很失望。",
-    "I absolutely love this phone, the battery lasts forever.",
+    ["餐廳好評", "這家餐廳的餐點很好吃，服務也很親切，下次還會再來！"],
+    ["普通心得", "東西還可以，沒有特別驚豔，價格普通。"],
+    ["客訴抱怨", "等了一個小時才上菜，態度又差，真的很失望。"],
+    ["English", "I absolutely love this phone, the battery lasts forever."],
   ];
 
   const $ = (id) => document.getElementById(id);
-  const text = $("text"), run = $("run"), status = $("status");
-  text.value = EXAMPLES[0];
+  const text = $("text"), run = $("run"), status = $("status"), count = $("count");
 
-  EXAMPLES.forEach((example, i) => {
+  function updateCount() {
+    const n = text.value.length, over = n > MAX_CHARS;
+    count.textContent = `${n} / ${MAX_CHARS} 字` + (over ? "，只會分析前 1000 字" : "");
+    count.dataset.over = over;
+  }
+  text.addEventListener("input", updateCount);
+
+  EXAMPLES.forEach(([title, example]) => {
+    const li = document.createElement("li");
     const b = document.createElement("button");
-    b.type = "button"; b.textContent = `範例 ${i + 1}`;
-    b.addEventListener("click", () => { text.value = example; });
-    $("examples").append(b);
+    b.type = "button"; b.className = "chip"; b.textContent = title;
+    b.addEventListener("click", () => { text.value = example; updateCount(); text.focus(); });
+    li.append(b); $("examples").append(li);
   });
+  text.value = EXAMPLES[0][1];
+  updateCount();
 
   let classifier;
   try {
     classifier = await pipeline("text-classification", MODEL, {
       progress_callback: (p) => {
-        if (p.status === "progress") status.textContent = `正在下載模型… ${Math.round(p.progress)}%`;
+        if (p.status === "progress") status.textContent = `正在下載模型，已完成 ${Math.round(p.progress)}%`;
       },
     });
-    status.textContent = "模型已就緒";
+    status.textContent = "模型已就緒，可以開始分析。";
     run.disabled = false;
   } catch (error) {
-    status.textContent = "模型載入失敗：" + (error.message || error) + "（請確認網路連線，並透過 http 開啟此頁）";
+    status.textContent = "模型載入失敗：" + (error.message || error) +
+      "。請檢查網路連線，並用 http 網址（不是直接開檔案）開啟此頁。";
   }
 
-  run.addEventListener("click", async () => {
+  async function analyze() {
+    if (run.disabled) return;
     const input = text.value.trim();
-    if (!input) { status.textContent = "請先輸入文字。"; return; }
+    if (!input) { status.textContent = "請先貼上要分析的文字。"; text.focus(); return; }
     run.disabled = true; status.textContent = "分析中…";
     try {
-      let scores = await classifier(input.slice(0, 1000), { top_k: null });
-      scores = (Array.isArray(scores[0]) ? scores[0] : scores).sort((a, b) => b.score - a.score);
-      const [name, color] = LABELS[scores[0].label] || [scores[0].label, "var(--accent)"];
-      $("verdict").textContent = `結果：${name}`;
-      $("conf").textContent = `信心分數 ${(scores[0].score * 100).toFixed(1)}%`;
-      $("bars").replaceChildren(...scores.map((s) => {
-        const [label, c] = LABELS[s.label] || [s.label, "var(--accent)"];
-        const row = document.createElement("div"); row.className = "bar";
-        const pct = (s.score * 100).toFixed(1);
-        row.innerHTML = `<span></span><div class="track"><div class="fill" style="width:${pct}%;background:${c}"></div></div><span class="pct">${pct}%</span>`;
-        row.firstChild.textContent = label;
-        return row;
+      let scores = await classifier(input.slice(0, MAX_CHARS), { top_k: null });
+      scores = Array.isArray(scores[0]) ? scores[0] : scores;
+      const byLabel = Object.fromEntries(scores.map((s) => [s.label, s.score]));
+      const top = [...scores].sort((a, b) => b.score - a.score)[0];
+      const info = LABELS[top.label] || { name: top.label, verdict: top.label, color: "var(--harbor)" };
+
+      $("verdict").textContent = info.verdict;
+      $("conf").replaceChildren("模型信心 ", Object.assign(document.createElement("strong"),
+        { textContent: `${(top.score * 100).toFixed(1)}%` }));
+
+      const mix = $("mix"), legend = $("legend");
+      const parts = ORDER.map((k) => `${LABELS[k].name} ${((byLabel[k] || 0) * 100).toFixed(1)}%`);
+      mix.setAttribute("aria-label", parts.join("，"));
+      mix.replaceChildren(...ORDER.map((k) => {
+        const seg = document.createElement("span");
+        seg.className = `seg-${k}`; seg.dataset.target = ((byLabel[k] || 0) * 100).toFixed(2);
+        return seg;
       }));
+      legend.replaceChildren(...ORDER.map((k) => {
+        const li = document.createElement("li");
+        const name = document.createElement("span"); name.className = "name";
+        const dot = document.createElement("span"); dot.className = "dot"; dot.style.background = LABELS[k].color;
+        name.append(dot, LABELS[k].name);
+        const pct = document.createElement("span"); pct.className = "pct";
+        pct.textContent = `${((byLabel[k] || 0) * 100).toFixed(1)}%`;
+        li.append(name, pct); return li;
+      }));
+
+      const hint = $("hint");
+      hint.hidden = top.score >= 0.5;
+      if (!hint.hidden) hint.textContent = "各類別的分數很接近，這次的判斷僅供參考。";
+
       $("result").hidden = false;
-      status.textContent = "完成";
+      // 等排版完成後再設定寬度，比例條才會從 0 展開
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        mix.querySelectorAll("span").forEach((s) => { s.style.width = s.dataset.target + "%"; });
+      }));
+      status.textContent = "分析完成。";
     } catch (error) {
-      status.textContent = "分析失敗：" + (error.message || error);
+      status.textContent = "分析失敗：" + (error.message || error) + "。請重新整理頁面後再試一次。";
     } finally { run.disabled = false; }
+  }
+
+  run.addEventListener("click", analyze);
+  text.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); analyze(); }
   });
 </script>
 </body>
